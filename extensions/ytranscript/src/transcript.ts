@@ -104,10 +104,11 @@ export function formatTranscript(
   if (format === "markdown") return { content: `# ${title}\n\n${plainText}`, extension: "md" };
 
   if (format === "vtt") {
+    // A literal --> in a cue body is parsed as the start of another timing line.
     const cues = cleanedSegments
       .map(
         (segment) =>
-          `${subtitleTimestamp(segment.offset, ".")} --> ${subtitleTimestamp(segment.offset + segment.duration, ".")}\n${segment.text}`,
+          `${subtitleTimestamp(segment.offset, ".")} --> ${subtitleTimestamp(segment.offset + segment.duration, ".")}\n${segment.text.replace(/-->/g, "--&gt;")}`,
       )
       .join("\n\n");
     return { content: `WEBVTT\n\n${cues}`, extension: "vtt" };
@@ -147,7 +148,8 @@ export function transcriptFilename(title: string, extension: TranscriptOutput["e
     .replace(/\s+/g, " ")
     .trim()
     .replace(/[. ]+$/g, "")
-    .slice(0, 120);
+    .slice(0, 120)
+    .replace(/[\uD800-\uDBFF]$/, ""); // Drop a high surrogate cut off from its pair.
   const windowsDeviceName = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
   const safeTitle = windowsDeviceName.test(cleanedTitle) ? `_${cleanedTitle}` : cleanedTitle;
 

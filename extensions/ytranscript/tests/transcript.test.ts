@@ -48,6 +48,18 @@ test("formatTranscript supports WebVTT", () => {
   });
 });
 
+test("formatTranscript escapes timing arrows only in WebVTT cue text", () => {
+  const captions = [
+    { text: "A --> B --&gt; C & D", duration: 1, offset: 1, lang: "en" },
+    { text: "Control", duration: 1, offset: 3, lang: "en" },
+  ];
+  expect(formatTranscript(captions, "vtt").content).toBe(
+    "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nA --&gt; B --&gt; C & D\n\n00:00:03.000 --> 00:00:04.000\nControl",
+  );
+  expect(formatTranscript(captions).content).toBe("A --> B --> C & D Control");
+  expect(formatTranscript(captions, "markdown").content).toBe("# Transcript\n\nA --> B --> C & D Control");
+});
+
 test("getTranscript validates before it fetches", async () => {
   let called = false;
   const fetcher = async (): Promise<TranscriptResult> => {
@@ -87,4 +99,10 @@ test("transcriptFilename removes unsafe filename characters", () => {
   expect(transcriptFilename("CON")).toBe("_CON.txt");
   expect(transcriptFilename("Title... ")).toBe("Title.txt");
   expect(transcriptFilename("Transcript", "md")).toBe("Transcript.md");
+});
+
+test("transcriptFilename keeps whole Unicode characters within the title limit", () => {
+  expect(transcriptFilename("x".repeat(118) + "🎵", "vtt")).toBe("x".repeat(118) + "🎵.vtt");
+  expect(transcriptFilename("x".repeat(119) + "🎵", "vtt")).toBe("x".repeat(119) + ".vtt");
+  expect(transcriptFilename("x".repeat(120) + "🎵", "vtt")).toBe("x".repeat(120) + ".vtt");
 });
